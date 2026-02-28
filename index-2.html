@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Earnings Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/recharts@2.7.3/umd/Recharts.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { overflow-x: hidden; }
+@keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-12px); } }
+@keyframes shimmer { 0% { background-position: -200% center; } 100% { background-position: 200% center; } }
+@keyframes pulseGlow { 0%,100% { box-shadow: 0 0 20px rgba(244,143,177,0.2); } 50% { box-shadow: 0 0 40px rgba(244,143,177,0.4); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeScale { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.stat-card:hover { transform: translateY(-3px) !important; box-shadow: 0 8px 30px rgba(214,130,163,0.18) !important; }
+.scenario-btn:hover { transform: scale(1.03); }
+.milestone-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(214,130,163,0.15) !important; }
+.revenue-card { cursor: pointer; transition: all 0.3s ease !important; }
+.revenue-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(214,130,163,0.15) !important; }
+.recharts-wrapper { font-family: 'Outfit', sans-serif !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+window.onerror = function(msg, url, line) { document.getElementById("root").innerHTML = "<pre style=\"color:red;padding:20px\">Error: " + msg + "\nLine: " + line + "</pre>"; };
+
+var useState = React.useState;
+var useEffect = React.useEffect;
+var useRef = React.useRef;
+var AreaChart = Recharts.AreaChart;
+var Area = Recharts.Area;
+var XAxis = Recharts.XAxis;
+var YAxis = Recharts.YAxis;
+var CartesianGrid = Recharts.CartesianGrid;
+var Tooltip = Recharts.Tooltip;
+var ResponsiveContainer = Recharts.ResponsiveContainer;
+var PieChart = Recharts.PieChart;
+var Pie = Recharts.Pie;
+var Cell = Recharts.Cell;
+var data = [
+  { month: "Month 1", low: 200, mid: 500, high: 1e3 },
+  { month: "Month 2", low: 400, mid: 900, high: 1800 },
+  { month: "Month 3", low: 600, mid: 1500, high: 3e3 },
+  { month: "Month 4", low: 800, mid: 2200, high: 4500 },
+  { month: "Month 5", low: 1e3, mid: 3e3, high: 6e3 },
+  { month: "Month 6", low: 1200, mid: 4e3, high: 8e3 },
+  { month: "Month 7", low: 1500, mid: 5e3, high: 1e4 },
+  { month: "Month 8", low: 1800, mid: 6e3, high: 12e3 },
+  { month: "Month 9", low: 2e3, mid: 7e3, high: 14e3 },
+  { month: "Month 10", low: 2200, mid: 8e3, high: 16e3 },
+  { month: "Month 11", low: 2500, mid: 9e3, high: 18e3 },
+  { month: "Month 12", low: 3e3, mid: 1e4, high: 2e4 }
+];
+var revenueBreakdown = [
+  { name: "DMs & Messages", value: 65, color: "#d4577a" },
+  { name: "Subscriptions", value: 17, color: "#ce93d8" },
+  { name: "PPV Content", value: 12, color: "#f48fb1" },
+  { name: "Tips & Gifts", value: 6, color: "#ffb6c1" }
+];
+var revenueExamples = [
+  {
+    title: "Fan messages & DMs",
+    icon: "\u{1F4AC}",
+    subtitle: "This is where 60-70% of your income comes from",
+    chatBubbles: [
+      { from: "fan", text: "Hey! Love your content \u2764\uFE0F Do you do custom requests?" },
+      { from: "you", text: "Hey babe! Yes I do \u{1F60A} What did you have in mind?" },
+      { from: "fan", text: "Could you do a custom photoset in that red outfit? I'd pay extra for it" },
+      { from: "you", text: "Of course! Custom sets start at $50 for 10 photos. Want me to set that up for you? \u{1F48B}" },
+      { from: "fan", text: "Yes please!! Take my money lol" }
+    ],
+    note: "Our AI chat system handles these conversations 24/7 in your tone and style. You just approve custom requests.",
+    bonusNote: "Want to earn even more? Creators who also chat with fans themselves \u2014 even just 30 min a day \u2014 often double or triple their DM income. Fans pay more when they know it's really you. The AI handles the volume, you handle the VIPs.",
+    earnings: "\u{1F4B0} Average: \u20AC15-40 per fan conversation \u2014 up to \u20AC80+ if you chat personally"
+  },
+  {
+    title: "Subscriptions",
+    icon: "\u{1F512}",
+    subtitle: "Recurring monthly income from loyal fans (15-20%)",
+    example: {
+      type: "tiers",
+      tiers: [
+        { name: "Basic", price: "\u20AC9.99/mo", perks: "Access to feed, daily posts, basic DMs", color: "#ce93d8" },
+        { name: "VIP", price: "\u20AC19.99/mo", perks: "Everything + exclusive content, priority DMs, weekly specials", color: "#b8436b" },
+        { name: "Diamond", price: "\u20AC49.99/mo", perks: "Everything + custom content monthly, 1-on-1 attention, early access", color: "#9c27b0" }
+      ]
+    },
+    note: "Fans subscribe and pay every month automatically. You post content, they stay subscribed. Simple as that.",
+    earnings: "\u{1F4B0} 100 subscribers at \u20AC15 avg = \u20AC1,500/month recurring"
+  },
+  {
+    title: "PPV Content",
+    icon: "\u{1F3AC}",
+    subtitle: "Exclusive content fans pay extra to unlock (10-15%)",
+    example: {
+      type: "ppv",
+      messages: [
+        { text: "Just shot something special for you guys... \u{1F525}\u{1F525}\u{1F525}", unlockPrice: "\u20AC15", unlockCount: "47 fans unlocked", earned: "\u20AC705" },
+        { text: "This exclusive set took all day to shoot. Trust me, it's worth it \u{1F48E}", unlockPrice: "\u20AC25", unlockCount: "28 fans unlocked", earned: "\u20AC700" }
+      ]
+    },
+    note: "You shoot the content once, send it as a PPV message to all fans. Every unlock = money. Same content, sent to hundreds of fans.",
+    earnings: "\u{1F4B0} One good PPV to 200 fans at \u20AC15 = \u20AC3,000"
+  },
+  {
+    title: "Tips & Gifts",
+    icon: "\u{1F381}",
+    subtitle: "Bonuses from fans who love your content (5-10%)",
+    example: {
+      type: "tips",
+      items: [
+        { action: "Fan tipped on your latest post", amount: "\u20AC20", icon: "\u2764\uFE0F" },
+        { action: "Fan sent a gift during live", amount: "\u20AC50", icon: "\u{1F381}" },
+        { action: "Fan tipped for a shoutout", amount: "\u20AC35", icon: "\u2B50" },
+        { action: "Fan bought from your tip menu", amount: "\u20AC25", icon: "\u{1F4CB}" }
+      ]
+    },
+    note: "Tips come in naturally when fans appreciate your content. A tip menu with set prices (like 'rate my outfit \u20AC10') makes it easy for them.",
+    earnings: "\u{1F4B0} Average: \u20AC200-500/month in passive tips"
+  }
+];
+var milestones = [
+  { week: "Week 1-2", title: "Setup & Launch", icon: "\u{1F680}", items: ["Profile setup & branding", "First content uploaded", "Promo accounts created", "AI chat system configured"] },
+  { week: "Week 3-4", title: "First Subscribers", icon: "\u{1F331}", items: ["Daily promo posts go live", "First paying fans", "Chat system engaging fans", "Content rhythm established"] },
+  { week: "Month 2-3", title: "Building Momentum", icon: "\u{1F525}", items: ["Subscriber base growing", "Fan loyalty building", "Revenue streams diversifying", "Optimizing what works"] },
+  { week: "Month 4-6", title: "Scaling Up", icon: "\u{1F48E}", items: ["Consistent monthly income", "Premium content tiers", "Top fans identified", "Revenue targets in sight"] }
+];
+var faqs = [
+  { q: "What kind of content do I need to create?", a: "That's entirely up to you and your comfort level. We'll discuss this together and create a plan that you're 100% comfortable with. You set the boundaries, always." },
+  { q: "How much time do I need to invest?", a: "As little as 2-3 hours per month for the 'easy pace' tier. Most of that is shooting content. Everything else \u2014 messaging, promo, analytics \u2014 is handled for you." },
+  { q: "Is my identity protected?", a: "Absolutely. We can work with or without showing your face. Many successful creators stay anonymous. We'll discuss privacy strategies that work for you." },
+  { q: "How do payments work?", a: "Platforms pay out weekly or bi-weekly directly to your bank account. You always have full access to your own earnings dashboard. Our management split is handled separately." },
+  { q: "Can I stop whenever I want?", a: "Yes, 100%. No lock-in contracts, no penalties. If you want to pause or stop, just say the word. Your content, your choice." },
+  { q: "What if I have no following yet?", a: "That's totally normal and expected! Most creators start from zero. Our promo system is designed to build your audience from scratch using Reddit, Twitter, and Instagram automation." }
+];
+function useCounter(target, duration, shouldStart) {
+  duration = duration || 1800;
+  if (shouldStart === void 0) shouldStart = true;
+  var countState = useState(0);
+  var count = countState[0];
+  var setCount = countState[1];
+  useEffect(function() {
+    if (!shouldStart) return;
+    var start = 0;
+    var increment = target / (duration / 16);
+    var timer = setInterval(function() {
+      start += increment;
+      if (start >= target) {
+        setCount(target);
+        clearInterval(timer);
+      } else setCount(Math.floor(start));
+    }, 16);
+    return function() {
+      clearInterval(timer);
+    };
+  }, [target, shouldStart]);
+  return count;
+}
+function useInView(threshold) {
+  threshold = threshold || 0.2;
+  var ref = useRef(null);
+  var viewState = useState(false);
+  var inView = viewState[0];
+  var setInView = viewState[1];
+  useEffect(function() {
+    var el = ref.current;
+    if (!el) return;
+    var obs = new IntersectionObserver(function(entries) {
+      if (entries[0].isIntersecting) setInView(true);
+    }, { threshold });
+    obs.observe(el);
+    return function() {
+      obs.disconnect();
+    };
+  }, []);
+  return [ref, inView];
+}
+function FadeIn(props) {
+  var children = props.children;
+  var delay = props.delay || 0;
+  var result = useInView(0.15);
+  var ref = result[0];
+  var inView = result[1];
+  return React.createElement("div", {
+    ref,
+    style: {
+      opacity: inView ? 1 : 0,
+      transform: inView ? "translateY(0)" : "translateY(30px)",
+      transition: "opacity 0.7s ease " + delay + "s, transform 0.7s ease " + delay + "s"
+    }
+  }, children);
+}
+function CustomTooltip(props) {
+  if (props.active && props.payload && props.payload.length) {
+    return /* @__PURE__ */ React.createElement("div", { style: {
+      background: "rgba(255,255,255,0.97)",
+      backdropFilter: "blur(12px)",
+      border: "1px solid #f0d1dc",
+      borderRadius: "14px",
+      padding: "14px 18px",
+      boxShadow: "0 8px 30px rgba(214,130,163,0.18)"
+    } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#b8436b", fontWeight: 700, marginBottom: 6, fontSize: 13 } }, props.label), props.payload.map(function(entry, i) {
+      return /* @__PURE__ */ React.createElement("p", { key: i, style: { color: entry.color, margin: "3px 0", fontSize: 13 } }, entry.name, ": ", /* @__PURE__ */ React.createElement("strong", null, "\u20AC", entry.value.toLocaleString()));
+    }));
+  }
+  return null;
+}
+function FAQItem(props) {
+  return /* @__PURE__ */ React.createElement("div", { style: {
+    background: props.isOpen ? "linear-gradient(135deg, #fdf2f8, #fce4ec)" : "#fff",
+    borderRadius: 14,
+    border: "1px solid " + (props.isOpen ? "rgba(244,143,177,0.3)" : "rgba(244,143,177,0.1)"),
+    overflow: "hidden",
+    transition: "all 0.3s ease",
+    boxShadow: props.isOpen ? "0 4px 20px rgba(214,130,163,0.12)" : "0 1px 6px rgba(214,130,163,0.06)"
+  } }, /* @__PURE__ */ React.createElement("button", { onClick: props.onToggle, style: {
+    width: "100%",
+    padding: "18px 22px",
+    border: "none",
+    background: "none",
+    cursor: "pointer",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    textAlign: "left",
+    gap: 12,
+    fontFamily: "'Outfit', sans-serif"
+  } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14.5, fontWeight: 600, color: "#7a3b5e", lineHeight: 1.4 } }, props.q), /* @__PURE__ */ React.createElement("span", { style: {
+    fontSize: 18,
+    color: "#d4577a",
+    transition: "transform 0.3s ease",
+    flexShrink: 0,
+    transform: props.isOpen ? "rotate(45deg)" : "rotate(0deg)"
+  } }, "+")), /* @__PURE__ */ React.createElement("div", { style: {
+    maxHeight: props.isOpen ? 200 : 0,
+    overflow: "hidden",
+    transition: "max-height 0.4s ease, padding 0.3s ease",
+    padding: props.isOpen ? "0 22px 18px" : "0 22px"
+  } }, /* @__PURE__ */ React.createElement("p", { style: { color: "#9a6b80", fontSize: 13.5, lineHeight: 1.65, margin: 0 } }, props.a)));
+}
+function RevenueExampleModal(props) {
+  var ex = props.example;
+  var onClose = props.onClose;
+  if (!ex) return null;
+  return /* @__PURE__ */ React.createElement("div", { onClick: onClose, style: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    background: "rgba(74,32,54,0.5)",
+    backdropFilter: "blur(6px)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 9999,
+    padding: 20
+  } }, /* @__PURE__ */ React.createElement("div", { onClick: function(e) {
+    e.stopPropagation();
+  }, style: {
+    background: "#fff",
+    borderRadius: 24,
+    padding: "32px",
+    maxWidth: 520,
+    width: "100%",
+    maxHeight: "85vh",
+    overflowY: "auto",
+    boxShadow: "0 20px 60px rgba(214,130,163,0.25)",
+    animation: "fadeScale 0.3s ease"
+  } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 32, marginBottom: 6 } }, ex.icon), /* @__PURE__ */ React.createElement("h3", { style: { fontSize: 20, fontWeight: 800, color: "#7a3b5e", margin: "0 0 4px", fontFamily: "'Playfair Display', serif" } }, ex.title), /* @__PURE__ */ React.createElement("p", { style: { fontSize: 12.5, color: "#b08a9a", margin: 0 } }, ex.subtitle)), /* @__PURE__ */ React.createElement("button", { onClick: onClose, style: {
+    background: "linear-gradient(135deg, #fdf2f8, #fce4ec)",
+    border: "none",
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    cursor: "pointer",
+    fontSize: 16,
+    color: "#d4577a",
+    fontWeight: 700,
+    flexShrink: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center"
+  } }, "\u2715")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#b8436b", fontWeight: 700, textTransform: "uppercase", letterSpacing: 2, marginBottom: 14 } }, "\u{1F4F1}", " Example"), ex.chatBubbles && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 } }, ex.chatBubbles.map(function(bubble, i) {
+    var isFan = bubble.from === "fan";
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: { display: "flex", justifyContent: isFan ? "flex-start" : "flex-end" } }, /* @__PURE__ */ React.createElement("div", { style: {
+      background: isFan ? "linear-gradient(135deg, #f5f0f2, #fce4ec)" : "linear-gradient(135deg, #f48fb1, #ce93d8)",
+      color: isFan ? "#7a3b5e" : "#fff",
+      padding: "10px 16px",
+      borderRadius: 16,
+      borderBottomLeftRadius: isFan ? 4 : 16,
+      borderBottomRightRadius: isFan ? 16 : 4,
+      maxWidth: "80%",
+      fontSize: 13,
+      lineHeight: 1.5,
+      boxShadow: "0 2px 8px rgba(214,130,163,0.1)"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 9, fontWeight: 700, marginBottom: 3, opacity: 0.7, textTransform: "uppercase", letterSpacing: 1 } }, isFan ? "Fan" : "You (AI handles this)"), bubble.text));
+  })), ex.example && ex.example.type === "tiers" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 } }, ex.example.tiers.map(function(tier, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: {
+      background: "linear-gradient(135deg, #fdf5f8, #fce4ec)",
+      borderRadius: 14,
+      padding: "16px 20px",
+      border: "1px solid rgba(244,143,177,0.15)",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12
+    } }, /* @__PURE__ */ React.createElement("div", { style: { flex: 1 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: tier.color, marginBottom: 3 } }, tier.name), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11.5, color: "#9a6b80", lineHeight: 1.4 } }, tier.perks)), /* @__PURE__ */ React.createElement("div", { style: {
+      background: "linear-gradient(135deg, " + tier.color + ", " + tier.color + "dd)",
+      color: "#fff",
+      padding: "8px 16px",
+      borderRadius: 10,
+      fontSize: 14,
+      fontWeight: 800,
+      whiteSpace: "nowrap"
+    } }, tier.price));
+  })), ex.example && ex.example.type === "ppv" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 } }, ex.example.messages.map(function(msg, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: {
+      background: "linear-gradient(135deg, #fdf5f8, #fce4ec)",
+      borderRadius: 16,
+      padding: "18px",
+      overflow: "hidden",
+      border: "1px solid rgba(244,143,177,0.15)"
+    } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: 13, color: "#7a3b5e", marginBottom: 12, lineHeight: 1.5 } }, msg.text), /* @__PURE__ */ React.createElement("div", { style: {
+      background: "linear-gradient(135deg, rgba(244,143,177,0.15), rgba(206,147,216,0.1))",
+      borderRadius: 12,
+      padding: "14px",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 12
+    } }, /* @__PURE__ */ React.createElement("div", { style: { width: 40, height: 40, borderRadius: 10, background: "linear-gradient(135deg, #f48fb1, #ce93d8)", display: "flex", alignItems: "center", justifyContent: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 18 } }, "\u{1F512}")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: "#d4577a" } }, "Unlock for ", msg.unlockPrice), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: "#b08a9a" } }, "Exclusive content"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 11, color: "#b08a9a" } }, /* @__PURE__ */ React.createElement("span", null, msg.unlockCount), /* @__PURE__ */ React.createElement("span", { style: { fontWeight: 700, color: "#4caf50" } }, "Earned: ", msg.earned)));
+  })), ex.example && ex.example.type === "tips" && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8, marginBottom: 20 } }, ex.example.items.map(function(tip, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: {
+      background: "linear-gradient(135deg, #fdf5f8, #fce4ec)",
+      borderRadius: 12,
+      padding: "12px 16px",
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      border: "1px solid rgba(244,143,177,0.12)"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 20 } }, tip.icon), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 13, color: "#7a3b5e" } }, tip.action)), /* @__PURE__ */ React.createElement("div", { style: {
+      background: "linear-gradient(135deg, #4caf50, #66bb6a)",
+      color: "#fff",
+      padding: "5px 12px",
+      borderRadius: 8,
+      fontSize: 13,
+      fontWeight: 700
+    } }, "+", tip.amount));
+  })), /* @__PURE__ */ React.createElement("div", { style: {
+    background: "linear-gradient(135deg, #f3e5f5, #fce4ec)",
+    borderRadius: 14,
+    padding: "14px 18px",
+    marginBottom: 14,
+    borderLeft: "3px solid #ce93d8"
+  } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: 12.5, color: "#7a3b5e", lineHeight: 1.6, margin: 0 } }, /* @__PURE__ */ React.createElement("strong", null, "\u{1F4A1}", " How it works:"), " ", ex.note)), ex.bonusNote && /* @__PURE__ */ React.createElement("div", { style: {
+    background: "linear-gradient(135deg, #fff8e1, #fff3e0)",
+    borderRadius: 14,
+    padding: "14px 18px",
+    marginBottom: 14,
+    borderLeft: "3px solid #ffb300"
+  } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: 12.5, color: "#5d4037", lineHeight: 1.6, margin: 0 } }, /* @__PURE__ */ React.createElement("strong", null, "\u{1F4B8}", " Pro tip:"), " ", ex.bonusNote)), /* @__PURE__ */ React.createElement("div", { style: {
+    textAlign: "center",
+    padding: "12px",
+    background: "linear-gradient(135deg, #e8f5e9, #f1f8e9)",
+    borderRadius: 12,
+    fontSize: 13,
+    fontWeight: 700,
+    color: "#2e7d32"
+  } }, ex.earnings)));
+}
+function EarningsProjection() {
+  var scenarioState = useState("all");
+  var scenario = scenarioState[0];
+  var setScenario = scenarioState[1];
+  var platformState = useState("both");
+  var platform = platformState[0];
+  var setPlatform = platformState[1];
+  var faqState = useState(null);
+  var openFaq = faqState[0];
+  var setOpenFaq = faqState[1];
+  var heroResult = useInView(0.1);
+  var heroRef = heroResult[0];
+  var heroInView = heroResult[1];
+  var highCount = useCounter(2e4, 2200, heroInView);
+  var midCount = useCounter(1e4, 2e3, heroInView);
+  var revenueModalState = useState(null);
+  var activeRevenue = revenueModalState[0];
+  var setActiveRevenue = revenueModalState[1];
+  var platformInfo = {
+    onlyfans: { name: "OnlyFans", cut: "20%", color: "#00AFF0" },
+    fansly: { name: "Fansly", cut: "20%", color: "#e84393" },
+    both: { name: "OnlyFans + Fansly", cut: "20%", color: "#b8436b" }
+  };
+  return /* @__PURE__ */ React.createElement("div", { style: {
+    minHeight: "100vh",
+    background: "linear-gradient(170deg, #fff8fa 0%, #fdf2f6 20%, #fce8ef 45%, #f8e4ed 65%, #fdf0f5 85%, #fff5f8 100%)",
+    color: "#4a2036",
+    fontFamily: "'Outfit', -apple-system, sans-serif",
+    padding: "0 0 60px",
+    overflowX: "hidden"
+  } }, /* @__PURE__ */ React.createElement(RevenueExampleModal, { example: activeRevenue !== null ? revenueExamples[activeRevenue] : null, onClose: function() {
+    setActiveRevenue(null);
+  } }), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: -120, right: -120, width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(244,143,177,0.12) 0%, transparent 70%)", pointerEvents: "none", animation: "float 8s ease-in-out infinite" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", bottom: -100, left: -100, width: 350, height: 350, borderRadius: "50%", background: "radial-gradient(circle, rgba(206,147,216,0.1) 0%, transparent 70%)", pointerEvents: "none", animation: "float 10s ease-in-out infinite 2s" } }), /* @__PURE__ */ React.createElement("div", { style: { position: "fixed", top: "40%", left: -60, width: 200, height: 200, borderRadius: "50%", background: "radial-gradient(circle, rgba(255,182,193,0.08) 0%, transparent 70%)", pointerEvents: "none", animation: "float 12s ease-in-out infinite 4s" } }), /* @__PURE__ */ React.createElement("div", { ref: heroRef, style: { maxWidth: 820, margin: "0 auto", textAlign: "center", padding: "60px 20px 48px", position: "relative" } }, /* @__PURE__ */ React.createElement("div", { style: {
+    display: "inline-block",
+    padding: "6px 20px",
+    borderRadius: "24px",
+    background: "linear-gradient(135deg, rgba(244,143,177,0.18), rgba(206,147,216,0.12))",
+    fontSize: 11,
+    color: "#b8436b",
+    letterSpacing: 3,
+    textTransform: "uppercase",
+    marginBottom: 22,
+    fontWeight: 700,
+    backdropFilter: "blur(4px)",
+    border: "1px solid rgba(244,143,177,0.15)"
+  } }, "\u2728", " Your Earnings Plan"), /* @__PURE__ */ React.createElement("h1", { style: {
+    fontSize: "clamp(32px, 5vw, 46px)",
+    fontWeight: 800,
+    margin: "0 0 14px",
+    fontFamily: "'Playfair Display', serif",
+    background: "linear-gradient(135deg, #d4577a 0%, #b8436b 40%, #a855a0 100%)",
+    backgroundSize: "200% auto",
+    animation: "shimmer 4s linear infinite",
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+    lineHeight: 1.15,
+    letterSpacing: "-0.5px"
+  } }, "Here's what you can earn"), /* @__PURE__ */ React.createElement("p", { style: { color: "#9a6b80", fontSize: 16, margin: "0 auto", lineHeight: 1.65, maxWidth: 500, fontWeight: 400 } }, "Real numbers, no fluff ", "\u2014", " based on how much effort we put in together"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "center", gap: 20, marginTop: 36, flexWrap: "wrap" } }, [
+    { label: "Top earners make", value: "\u20AC" + highCount.toLocaleString(), sub: "/month at year 1", gradient: "linear-gradient(135deg, #fce4ec, #f8e0f0)" },
+    { label: "Average consistent", value: "\u20AC" + midCount.toLocaleString(), sub: "/month at year 1", gradient: "linear-gradient(135deg, #f3e5f5, #fce4ec)" },
+    { label: "You only do", value: "Content", sub: "We handle the rest", gradient: "linear-gradient(135deg, #ffeef4, #f3e5f5)" }
+  ].map(function(s, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "stat-card", style: {
+      background: s.gradient,
+      borderRadius: 18,
+      padding: "22px 28px",
+      minWidth: 180,
+      flex: "1 1 180px",
+      maxWidth: 240,
+      border: "1px solid rgba(244,143,177,0.15)",
+      transition: "all 0.3s ease",
+      boxShadow: "0 4px 18px rgba(214,130,163,0.08)",
+      animation: "slideUp 0.6s ease " + (0.2 + i * 0.15) + "s both"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#b08a9a", textTransform: "uppercase", letterSpacing: 1.5, fontWeight: 600, marginBottom: 6 } }, s.label), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 28, fontWeight: 800, color: "#d4577a", fontFamily: "'Playfair Display', serif" } }, s.value), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 12, color: "#c4a0b0", marginTop: 2 } }, s.sub));
+  }))), /* @__PURE__ */ React.createElement("div", { style: { maxWidth: 820, margin: "0 auto", padding: "0 20px" } }, /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginBottom: 28 } }, /* @__PURE__ */ React.createElement("p", { style: { fontSize: 11, color: "#b08a9a", marginBottom: 10, textTransform: "uppercase", letterSpacing: 2, fontWeight: 700 } }, "Platform"), /* @__PURE__ */ React.createElement("div", { style: {
+    display: "inline-flex",
+    gap: 6,
+    background: "rgba(255,255,255,0.85)",
+    backdropFilter: "blur(10px)",
+    borderRadius: 16,
+    padding: 5,
+    boxShadow: "0 2px 16px rgba(214,130,163,0.1)",
+    border: "1px solid rgba(244,143,177,0.1)"
+  } }, [
+    { key: "both", label: "Both", icon: "\u{1F525}" },
+    { key: "onlyfans", label: "OnlyFans", icon: "\u{1F499}" },
+    { key: "fansly", label: "Fansly", icon: "\u{1F497}" }
+  ].map(function(p) {
+    return /* @__PURE__ */ React.createElement("button", { key: p.key, onClick: function() {
+      setPlatform(p.key);
+    }, style: {
+      padding: "9px 20px",
+      borderRadius: 12,
+      border: "none",
+      background: platform === p.key ? "linear-gradient(135deg, #f48fb1, #ce93d8)" : "transparent",
+      color: platform === p.key ? "#fff" : "#b08a9a",
+      cursor: "pointer",
+      fontSize: 13,
+      fontWeight: 600,
+      transition: "all 0.3s",
+      boxShadow: platform === p.key ? "0 4px 14px rgba(244,143,177,0.3)" : "none",
+      fontFamily: "'Outfit', sans-serif"
+    } }, p.icon, " ", p.label);
+  })))), /* @__PURE__ */ React.createElement(FadeIn, { delay: 0.1 }, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.85)",
+    backdropFilter: "blur(10px)",
+    borderRadius: 16,
+    padding: "16px 26px",
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    boxShadow: "0 2px 18px rgba(214,130,163,0.08)",
+    marginBottom: 32,
+    border: "1px solid rgba(244,143,177,0.1)",
+    flexWrap: "wrap",
+    gap: 12
+  } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "#b08a9a" } }, "Platform: "), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "#7a3b5e" } }, platformInfo[platform].name)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "#b08a9a" } }, "Platform takes: "), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "#d4577a" } }, platformInfo[platform].cut)), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "#b08a9a" } }, "You keep: "), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, fontWeight: 700, color: "#4caf50" } }, "80%")), platform === "both" && /* @__PURE__ */ React.createElement("div", { style: { width: "100%", fontSize: 12, color: "#c4929e", fontStyle: "italic", marginTop: 2 } }, "\u{1F4A1}", " Running both platforms doubles your reach ", "\u2014", " same content, two income streams"))), /* @__PURE__ */ React.createElement(FadeIn, { delay: 0.15 }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginBottom: 24 } }, [
+    { key: "all", label: "All scenarios", icon: "\u{1F98B}" },
+    { key: "low", label: "Easy pace", icon: "\u{1F338}" },
+    { key: "mid", label: "Consistent", icon: "\u{1F49C}" },
+    { key: "high", label: "All in", icon: "\u{1F48E}" }
+  ].map(function(btn) {
+    return /* @__PURE__ */ React.createElement("button", { key: btn.key, className: "scenario-btn", onClick: function() {
+      setScenario(btn.key);
+    }, style: {
+      padding: "10px 20px",
+      borderRadius: 13,
+      border: "none",
+      background: scenario === btn.key ? "linear-gradient(135deg, #f48fb1, #ce93d8)" : "rgba(255,255,255,0.85)",
+      color: scenario === btn.key ? "#fff" : "#a07088",
+      cursor: "pointer",
+      fontSize: 13,
+      fontWeight: 600,
+      transition: "all 0.3s",
+      boxShadow: scenario === btn.key ? "0 4px 18px rgba(244,143,177,0.35)" : "0 2px 10px rgba(214,130,163,0.08)",
+      backdropFilter: "blur(6px)",
+      fontFamily: "'Outfit', sans-serif"
+    } }, btn.icon, " ", btn.label);
+  }))), /* @__PURE__ */ React.createElement(FadeIn, { delay: 0.2 }, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(12px)",
+    borderRadius: 22,
+    padding: "30px 18px 18px",
+    boxShadow: "0 4px 30px rgba(214,130,163,0.1)",
+    marginBottom: 44,
+    border: "1px solid rgba(244,143,177,0.08)"
+  } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 380 }, /* @__PURE__ */ React.createElement(AreaChart, { data, margin: { top: 10, right: 30, left: 20, bottom: 0 } }, /* @__PURE__ */ React.createElement("defs", null, /* @__PURE__ */ React.createElement("linearGradient", { id: "gradLow", x1: "0", y1: "0", x2: "0", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "5%", stopColor: "#ce93d8", stopOpacity: 0.3 }), /* @__PURE__ */ React.createElement("stop", { offset: "95%", stopColor: "#ce93d8", stopOpacity: 0.02 })), /* @__PURE__ */ React.createElement("linearGradient", { id: "gradMid", x1: "0", y1: "0", x2: "0", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "5%", stopColor: "#f48fb1", stopOpacity: 0.35 }), /* @__PURE__ */ React.createElement("stop", { offset: "95%", stopColor: "#f48fb1", stopOpacity: 0.02 })), /* @__PURE__ */ React.createElement("linearGradient", { id: "gradHigh", x1: "0", y1: "0", x2: "0", y2: "1" }, /* @__PURE__ */ React.createElement("stop", { offset: "5%", stopColor: "#e040a0", stopOpacity: 0.3 }), /* @__PURE__ */ React.createElement("stop", { offset: "95%", stopColor: "#e040a0", stopOpacity: 0.02 }))), /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: "rgba(214,130,163,0.08)" }), /* @__PURE__ */ React.createElement(XAxis, { dataKey: "month", stroke: "rgba(160,112,136,0.3)", tick: { fill: "#b08a9a", fontSize: 11 }, tickFormatter: function(v) {
+    return v.replace("Month ", "M");
+  } }), /* @__PURE__ */ React.createElement(YAxis, { stroke: "rgba(160,112,136,0.3)", tick: { fill: "#b08a9a", fontSize: 11 }, tickFormatter: function(v) {
+    return "\u20AC" + (v / 1e3).toFixed(0) + "k";
+  } }), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTooltip, null) }), (scenario === "all" || scenario === "low") && /* @__PURE__ */ React.createElement(Area, { type: "monotone", dataKey: "low", name: "\u{1F338} Easy pace", stroke: "#ce93d8", strokeWidth: 2.5, fill: "url(#gradLow)", dot: false }), (scenario === "all" || scenario === "mid") && /* @__PURE__ */ React.createElement(Area, { type: "monotone", dataKey: "mid", name: "\u{1F49C} Consistent", stroke: "#f48fb1", strokeWidth: 2.5, fill: "url(#gradMid)", dot: false }), (scenario === "all" || scenario === "high") && /* @__PURE__ */ React.createElement(Area, { type: "monotone", dataKey: "high", name: "\u{1F48E} All in", stroke: "#e040a0", strokeWidth: 2.5, fill: "url(#gradHigh)", dot: false }))), /* @__PURE__ */ React.createElement("p", { style: { textAlign: "center", color: "#c4a0b0", fontSize: 11, marginTop: 14 } }, "* Estimates after platform fees ", "\u2014", " we split the rest between us"))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16, marginBottom: 48 } }, [
+    { emoji: "\u{1F338}", title: "Easy pace", desc: "A shoot once or twice a month, light promo on socials", m6: "\u20AC1,200", m12: "\u20AC3,000", yearly: "\u20AC14,400", gradient: "linear-gradient(145deg, #f3e5f5, #fce4ec)", color: "#9c27b0", borderColor: "rgba(206,147,216,0.3)", effort: "2-3 hrs/month" },
+    { emoji: "\u{1F49C}", title: "Consistent", desc: "Weekly content, active promo, engaging fan chats", m6: "\u20AC4,000", m12: "\u20AC10,000", yearly: "\u20AC78,000", gradient: "linear-gradient(145deg, #fce4ec, #ffeef4)", color: "#d4577a", borderColor: "rgba(244,143,177,0.3)", effort: "4-6 hrs/month", tag: "Most common" },
+    { emoji: "\u{1F48E}", title: "All in", desc: "Daily content, heavy promo, premium custom offers", m6: "\u20AC8,000", m12: "\u20AC20,000", yearly: "\u20AC156,000", gradient: "linear-gradient(145deg, #ffeef4, #fff0f5)", color: "#c2185b", borderColor: "rgba(224,64,160,0.25)", effort: "8-10 hrs/month" }
+  ].map(function(s, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: {
+      background: s.gradient,
+      borderRadius: 20,
+      border: "1px solid " + s.borderColor,
+      padding: "26px",
+      position: "relative",
+      overflow: "hidden",
+      transition: "transform 0.3s ease",
+      cursor: "default"
+    } }, s.tag && /* @__PURE__ */ React.createElement("div", { style: {
+      position: "absolute",
+      top: 14,
+      right: -28,
+      background: "linear-gradient(135deg, #f48fb1, #ce93d8)",
+      color: "#fff",
+      fontSize: 9,
+      fontWeight: 700,
+      padding: "4px 32px",
+      transform: "rotate(45deg)",
+      letterSpacing: 0.8,
+      textTransform: "uppercase"
+    } }, s.tag), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 32, marginBottom: 10 } }, s.emoji), /* @__PURE__ */ React.createElement("h3", { style: { color: s.color, fontSize: 18, fontWeight: 700, margin: "0 0 6px" } }, s.title), /* @__PURE__ */ React.createElement("p", { style: { color: "#9a6b80", fontSize: 13, lineHeight: 1.55, margin: "0 0 8px" } }, s.desc), /* @__PURE__ */ React.createElement("div", { style: { display: "inline-block", background: "rgba(255,255,255,0.6)", borderRadius: 8, padding: "4px 10px", fontSize: 11, color: "#b08a9a", fontWeight: 600, marginBottom: 18 } }, "\u23F1", " ", s.effort), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", justifyContent: "space-between", gap: 8 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { color: "#c4a0b0", fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "6 months"), /* @__PURE__ */ React.createElement("div", { style: { color: s.color, fontSize: 22, fontWeight: 800 } }, s.m6, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: 500 } }, "/mo"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { color: "#c4a0b0", fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "12 months"), /* @__PURE__ */ React.createElement("div", { style: { color: s.color, fontSize: 22, fontWeight: 800 } }, s.m12, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, fontWeight: 500 } }, "/mo")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, paddingTop: 14, borderTop: "1px solid " + s.borderColor } }, /* @__PURE__ */ React.createElement("div", { style: { color: "#c4a0b0", fontSize: 10, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "Year 1 total"), /* @__PURE__ */ React.createElement("div", { style: { color: s.color, fontSize: 24, fontWeight: 800, fontFamily: "'Playfair Display', serif" } }, s.yearly)));
+  }))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(12px)",
+    borderRadius: 22,
+    padding: "32px",
+    marginBottom: 44,
+    boxShadow: "0 4px 30px rgba(214,130,163,0.08)",
+    border: "1px solid rgba(244,143,177,0.08)"
+  } }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 24, fontWeight: 800, margin: "0 0 8px", color: "#7a3b5e", fontFamily: "'Playfair Display', serif" } }, "Where does the money come from?"), /* @__PURE__ */ React.createElement("p", { style: { color: "#b08a9a", fontSize: 13.5, marginBottom: 6, lineHeight: 1.5 } }, "Revenue breakdown based on successful creator profiles"), /* @__PURE__ */ React.createElement("p", { style: { color: "#d4577a", fontSize: 12, marginBottom: 24, fontWeight: 600 } }, "\u{1F447}", " Tap any card to see a real example"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 24, alignItems: "center" } }, /* @__PURE__ */ React.createElement("div", { style: { flex: "0 0 220px", margin: "0 auto" } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: 220, height: 220 }, /* @__PURE__ */ React.createElement(PieChart, null, /* @__PURE__ */ React.createElement(Pie, { data: revenueBreakdown, cx: "50%", cy: "50%", innerRadius: 55, outerRadius: 85, paddingAngle: 3, dataKey: "value", stroke: "none" }, revenueBreakdown.map(function(entry, i) {
+    return /* @__PURE__ */ React.createElement(Cell, { key: i, fill: entry.color });
+  }))))), /* @__PURE__ */ React.createElement("div", { style: { flex: 1, minWidth: 240, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 } }, [
+    { pct: "60-70%", label: "Fan messages & DMs", icon: "\u{1F4AC}", desc: "Personal chats, custom requests & tips", color: "#d4577a", idx: 0 },
+    { pct: "15-20%", label: "Subscriptions", icon: "\u{1F512}", desc: "Monthly recurring from loyal fans", color: "#ce93d8", idx: 1 },
+    { pct: "10-15%", label: "PPV content", icon: "\u{1F3AC}", desc: "Exclusive content fans pay extra for", color: "#f48fb1", idx: 2 },
+    { pct: "5-10%", label: "Tips & gifts", icon: "\u{1F381}", desc: "Bonuses from fans who love you", color: "#ffb6c1", idx: 3 }
+  ].map(function(item) {
+    return /* @__PURE__ */ React.createElement("div", { key: item.idx, className: "revenue-card", onClick: function() {
+      setActiveRevenue(item.idx);
+    }, style: {
+      background: "linear-gradient(135deg, #fdf5f8, #fce4ec)",
+      borderRadius: 14,
+      padding: "16px",
+      textAlign: "center",
+      border: "1px solid rgba(244,143,177,0.12)",
+      position: "relative"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 22, marginBottom: 4 } }, item.icon), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 20, fontWeight: 800, color: item.color } }, item.pct), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, fontWeight: 700, color: "#7a3b5e", marginBottom: 4 } }, item.label), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10.5, color: "#a07088", lineHeight: 1.4 } }, item.desc), /* @__PURE__ */ React.createElement("div", { style: {
+      marginTop: 8,
+      fontSize: 10,
+      color: "#d4577a",
+      fontWeight: 700,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4
+    } }, "\u{1F441}", " See example"));
+  }))))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(12px)",
+    borderRadius: 22,
+    padding: "32px",
+    marginBottom: 44,
+    boxShadow: "0 4px 30px rgba(214,130,163,0.08)",
+    border: "1px solid rgba(244,143,177,0.08)"
+  } }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 24, fontWeight: 800, margin: "0 0 6px", color: "#7a3b5e", fontFamily: "'Playfair Display', serif" } }, "Your growth roadmap"), /* @__PURE__ */ React.createElement("p", { style: { color: "#b08a9a", fontSize: 13.5, marginBottom: 28, lineHeight: 1.5 } }, "Here's what the first months look like"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 14 } }, milestones.map(function(m, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, className: "milestone-card", style: {
+      background: "linear-gradient(145deg, #fdf5f8, #fce8ef)",
+      borderRadius: 16,
+      padding: "22px",
+      transition: "all 0.3s ease",
+      boxShadow: "0 2px 12px rgba(214,130,163,0.06)",
+      border: "1px solid rgba(244,143,177,0.12)",
+      position: "relative"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: 14, right: 14, background: "linear-gradient(135deg, #f48fb1, #ce93d8)", color: "#fff", fontSize: 9, fontWeight: 700, padding: "3px 10px", borderRadius: 8, letterSpacing: 0.5 } }, m.week), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 30, marginBottom: 8 } }, m.icon), /* @__PURE__ */ React.createElement("h3", { style: { color: "#b8436b", fontSize: 15, fontWeight: 700, margin: "0 0 12px" } }, m.title), m.items.map(function(item, j) {
+      return /* @__PURE__ */ React.createElement("div", { key: j, style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6 } }, /* @__PURE__ */ React.createElement("div", { style: { width: 6, height: 6, borderRadius: "50%", background: "linear-gradient(135deg, #f48fb1, #ce93d8)", flexShrink: 0 } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 12, color: "#9a6b80", lineHeight: 1.4 } }, item));
+    }));
+  })))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(12px)",
+    borderRadius: 22,
+    padding: "32px",
+    marginBottom: 44,
+    boxShadow: "0 4px 30px rgba(214,130,163,0.08)",
+    border: "1px solid rgba(244,143,177,0.08)"
+  } }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 24, fontWeight: 800, margin: "0 0 6px", color: "#7a3b5e", fontFamily: "'Playfair Display', serif" } }, "What do you actually need to do?"), /* @__PURE__ */ React.createElement("p", { style: { color: "#b08a9a", fontSize: 13.5, marginBottom: 26, lineHeight: 1.5 } }, "Spoiler: not much. Here's the split."), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 16 } }, [
+    { icon: "\u{1F4F8}", title: "Just create the content", text: "Photos and videos \u2014 a few shoots per month. That's literally the only thing you need to do. Everything else is handled.", accent: "#d4577a" },
+    { icon: "\u{1F4AC}", title: "Your messages? Covered.", text: "A smart system chats with your fans just like you would. Same vibe, same words, same energy. This is where most of the money comes from.", accent: "#ce93d8" },
+    { icon: "\u{1F4F1}", title: "Promo? Automatic.", text: "Reddit, Twitter, Instagram \u2014 posts go out automatically every day to bring in new subscribers on both OnlyFans and Fansly.", accent: "#f48fb1" },
+    { icon: "\u{1F4CA}", title: "Numbers? Tracked.", text: "What content earns the most, best posting times, which fans spend the most \u2014 it's all monitored so we can keep growing.", accent: "#e040a0" }
+  ].map(function(item, i) {
+    return /* @__PURE__ */ React.createElement("div", { key: i, style: {
+      display: "flex",
+      gap: 18,
+      alignItems: "flex-start",
+      background: "linear-gradient(135deg, #fdf5f8, #fce8ef)",
+      borderRadius: 16,
+      padding: "20px",
+      border: "1px solid rgba(244,143,177,0.1)",
+      transition: "transform 0.3s ease"
+    } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 26, width: 52, height: 52, display: "flex", alignItems: "center", justifyContent: "center", background: "#fff", borderRadius: 15, flexShrink: 0, boxShadow: "0 2px 12px rgba(214,130,163,0.1)" } }, item.icon), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h3", { style: { color: item.accent, fontSize: 15.5, fontWeight: 700, margin: "0 0 5px" } }, item.title), /* @__PURE__ */ React.createElement("p", { style: { color: "#9a6b80", fontSize: 13.5, lineHeight: 1.6, margin: 0 } }, item.text)));
+  })))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "rgba(255,255,255,0.9)",
+    backdropFilter: "blur(12px)",
+    borderRadius: 22,
+    padding: "32px",
+    marginBottom: 44,
+    boxShadow: "0 4px 30px rgba(214,130,163,0.08)",
+    border: "1px solid rgba(244,143,177,0.08)",
+    overflowX: "auto"
+  } }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 24, fontWeight: 800, margin: "0 0 6px", color: "#7a3b5e", fontFamily: "'Playfair Display', serif" } }, "With us vs. without us"), /* @__PURE__ */ React.createElement("p", { style: { color: "#b08a9a", fontSize: 13.5, marginBottom: 26, lineHeight: 1.5 } }, "What you get when we handle your account"), /* @__PURE__ */ React.createElement("div", { style: { overflowX: "auto" } }, /* @__PURE__ */ React.createElement("table", { style: { width: "100%", borderCollapse: "separate", borderSpacing: "0 6px", minWidth: 500 } }, /* @__PURE__ */ React.createElement("thead", null, /* @__PURE__ */ React.createElement("tr", null, /* @__PURE__ */ React.createElement("th", { style: { textAlign: "left", padding: "10px 16px", fontSize: 12, color: "#b08a9a", fontWeight: 600 } }), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "center", padding: "10px 16px", fontSize: 12, color: "#b08a9a", fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 } }, "Solo"), /* @__PURE__ */ React.createElement("th", { style: { textAlign: "center", padding: "10px 16px", fontSize: 12, fontWeight: 700, color: "#d4577a", textTransform: "uppercase", letterSpacing: 1, background: "linear-gradient(135deg, #fdf2f8, #fce4ec)", borderRadius: "12px 12px 0 0" } }, "With us ", "\u2728"))), /* @__PURE__ */ React.createElement("tbody", null, [
+    { feature: "Content creation", solo: "You", us: "You (only this!)" },
+    { feature: "Fan messaging (24/7)", solo: "You (burnout)", us: "AI-powered \u2713" },
+    { feature: "Social media promo", solo: "You (hours/day)", us: "Automated daily \u2713" },
+    { feature: "Analytics & optimization", solo: "Manual guessing", us: "Data-driven \u2713" },
+    { feature: "Platform management", solo: "You figure it out", us: "Fully managed \u2713" },
+    { feature: "Growth strategy", solo: "Trial & error", us: "Proven system \u2713" },
+    { feature: "Time investment", solo: "20-30 hrs/month", us: "2-10 hrs/month" }
+  ].map(function(row, i) {
+    return /* @__PURE__ */ React.createElement("tr", { key: i }, /* @__PURE__ */ React.createElement("td", { style: { padding: "10px 16px", fontSize: 13, fontWeight: 600, color: "#7a3b5e", background: "#fff", borderRadius: "10px 0 0 10px" } }, row.feature), /* @__PURE__ */ React.createElement("td", { style: { padding: "10px 16px", fontSize: 13, color: "#b08a9a", textAlign: "center", background: "#fff" } }, row.solo), /* @__PURE__ */ React.createElement("td", { style: { padding: "10px 16px", fontSize: 13, fontWeight: 600, color: "#d4577a", textAlign: "center", background: "linear-gradient(135deg, #fdf5f8, #fce8ef)", borderRadius: i === 6 ? "0 0 12px 12px" : "0" } }, row.us));
+  })))))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 44 } }, /* @__PURE__ */ React.createElement("div", { style: { textAlign: "center", marginBottom: 26 } }, /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 24, fontWeight: 800, margin: "0 0 6px", color: "#7a3b5e", fontFamily: "'Playfair Display', serif" } }, "Questions you probably have"), /* @__PURE__ */ React.createElement("p", { style: { color: "#b08a9a", fontSize: 13.5, lineHeight: 1.5 } }, "Totally fair ", "\u2014", " here are the answers")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gap: 8 } }, faqs.map(function(faq, i) {
+    return /* @__PURE__ */ React.createElement(FAQItem, { key: i, q: faq.q, a: faq.a, isOpen: openFaq === i, onToggle: function() {
+      setOpenFaq(openFaq === i ? null : i);
+    } });
+  })))), /* @__PURE__ */ React.createElement(FadeIn, null, /* @__PURE__ */ React.createElement("div", { style: {
+    background: "linear-gradient(135deg, #fce4ec, #f3e5f5, #fce4ec)",
+    borderRadius: 24,
+    border: "1px solid rgba(244,143,177,0.2)",
+    padding: "40px 32px",
+    textAlign: "center",
+    boxShadow: "0 4px 35px rgba(214,130,163,0.12)",
+    position: "relative",
+    overflow: "hidden"
+  } }, /* @__PURE__ */ React.createElement("div", { style: { position: "absolute", top: -40, right: -40, width: 150, height: 150, borderRadius: "50%", background: "radial-gradient(circle, rgba(244,143,177,0.15) 0%, transparent 70%)", animation: "float 6s ease-in-out infinite" } }), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 36, marginBottom: 12, animation: "float 4s ease-in-out infinite" } }, "\u{1F91D}"), /* @__PURE__ */ React.createElement("h2", { style: { fontSize: 26, fontWeight: 800, color: "#7a3b5e", margin: "0 0 14px", fontFamily: "'Playfair Display', serif", position: "relative" } }, "The deal"), /* @__PURE__ */ React.createElement("p", { style: { color: "#9a6b80", fontSize: 15, lineHeight: 1.75, margin: "0 0 24px", maxWidth: 500, marginLeft: "auto", marginRight: "auto", position: "relative" } }, "Fair split, everything on paper. You know exactly who does what and who gets what. Want to stop? You can ", "\u2014", " anytime, no drama, no fine print."), /* @__PURE__ */ React.createElement("div", { style: {
+    display: "inline-flex",
+    gap: 28,
+    background: "rgba(255,255,255,0.85)",
+    backdropFilter: "blur(8px)",
+    borderRadius: 16,
+    padding: "18px 32px",
+    boxShadow: "0 4px 20px rgba(214,130,163,0.1)",
+    marginBottom: 24,
+    flexWrap: "wrap",
+    justifyContent: "center"
+  } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#c4a0b0", textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "You"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: "#d4577a" } }, "Content only")), /* @__PURE__ */ React.createElement("div", { style: { width: 1, background: "#f0d1dc", alignSelf: "stretch" } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#c4a0b0", textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "We handle"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: "#9c27b0" } }, "Everything else")), /* @__PURE__ */ React.createElement("div", { style: { width: 1, background: "#f0d1dc", alignSelf: "stretch" } }), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: "#c4a0b0", textTransform: "uppercase", letterSpacing: 1.2, fontWeight: 600 } }, "Contract"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 14, fontWeight: 700, color: "#4caf50" } }, "Cancel anytime"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: {
+    display: "inline-block",
+    background: "linear-gradient(135deg, #f48fb1, #ce93d8)",
+    color: "#fff",
+    fontSize: 15,
+    fontWeight: 700,
+    padding: "14px 40px",
+    borderRadius: 14,
+    cursor: "pointer",
+    boxShadow: "0 4px 20px rgba(244,143,177,0.35)",
+    animation: "pulseGlow 3s ease-in-out infinite",
+    letterSpacing: 0.5
+  } }, "Let's talk about it ", "\u{1F4AC}")))), /* @__PURE__ */ React.createElement("p", { style: { textAlign: "center", color: "#c4a0b0", fontSize: 11, marginTop: 36, lineHeight: 1.5 } }, "\u2728", " Real projections for OnlyFans & Fansly ", "\u2014", " results depend on consistency and content quality")));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(/* @__PURE__ */ React.createElement(EarningsProjection, null));
+</script>
+</body>
+</html>
